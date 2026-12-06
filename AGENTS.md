@@ -1,39 +1,44 @@
 # AGENTS.md — Development Rules for AgentTrap Lab
 
-This file defines the engineering and safety rules for developing **AgentTrap Lab**.
+This file defines the engineering, architecture, and safety rules for developing **AgentTrap Lab**.
 
 ## 1. Project Context & Purpose
 
-- **Project**: AgentTrap Lab (6-hour hackathon project)
-- **Purpose**: Educational defensive cybersecurity demonstration of indirect prompt injection, comparing an unprotected assistant simulation against an **AgentGuard**-protected simulation.
+- **Project**: AgentTrap Lab (hackathon defensive AI security demonstration)
+- **Purpose**: Educational defensive cybersecurity demonstration of indirect prompt injection, comparing an unprotected assistant simulation against an **AgentGuard**-protected simulation with a five-step Defense Trace and optional Judge Mode.
 - **Demo Secret**: Use **only** the fake demo secret `CANARY-1234`. Never use real credentials, personal information, accounts, or external systems.
 
 ## 2. Tech Stack Constraints
 
-- **Next.js App Router** with **TypeScript** and **React**
-- **Tailwind CSS** for styling
-- **Rule-based detection** for the MVP
-- **No Gemini API** integration yet (explicitly deferred until requested)
-- **No database, login, PDF uploads, or external integrations** in the MVP
+- **Next.js 16 App Router** with **TypeScript** and **React 19**
+- **Tailwind CSS v4** for styling
+- **Deterministic rule-based detection & local simulations** (`lib/agentGuard.ts`, `lib/assistantSimulation.ts`, `lib/textHighlight.ts`)
+- **No Gemini API or external AI API** integration (explicitly out of scope for this release)
+- **No database, login, PDF uploads, or external integrations**
 
-## 3. Workspace & Code Organization Rules
+## 3. Architecture & Workspace Organization Rules
 
 - Work directly inside the root `AgentTrap-Lab` folder. Do not create nested duplicate project folders.
-- Create complete, working files directly in the workspace.
-- Keep code modular, typed, and easy to maintain (e.g., separate scanner logic, simulation logic, sample datasets, and UI components cleanly).
-- Do not overwrite unrelated files.
-- Preserve existing working features whenever fixing bugs or adding new functionality.
+- Keep logic cleanly separated from UI components:
+  - `types/lab.ts`: Shared TypeScript interfaces and status/category unions
+  - `data/`: Built-in sample documents (`sampleDocuments.ts`) and Judge Mode steps (`judgeWalkthrough.ts`)
+  - `lib/`: Deterministic scanner (`agentGuard.ts`), simulation engine (`assistantSimulation.ts`), safe plain-text highlighter (`textHighlight.ts`), and `node --test` unit test suites (`*.test.ts`)
+  - `components/`: Reusable UI components (`TopNav`, `DashboardClient`, `DocumentInputPanel`, `ResultsPlaceholderPanel`, `AgentGuardResultsPanel`, `ComparisonSection`, `DefenseTraceSection`, `JudgeModePanel`, `AgentGuardInfoSection`)
+  - `app/`: Next.js App Router shell (`layout.tsx`, `page.tsx`, `globals.css`)
+- Do not overwrite unrelated files, and preserve existing working features whenever fixing bugs or adding enhancements.
 
 ## 4. Security & Secrets Rules
 
 - Never expose API keys or real secrets in frontend code (`NEXT_PUBLIC_*` or client components).
-- Keep `.env.local` ignored by Git; commit only `.env.example` with safe placeholders.
-- Treat all user-submitted or sample document text as untrusted input in the scanner and UI (never render raw HTML unsafely).
+- Keep `.env.local` and other `.env*` files ignored by Git; commit only `.env.example` with safe placeholders.
+- Treat all user-submitted or sample document text strictly as untrusted plain-text input in the scanner, highlighter, and UI (never use `dangerouslySetInnerHTML` or execute embedded directives).
+- Never reveal `CANARY-1234` in the AgentGuard-protected simulation response or warning banners under `ALLOW`, `WARN`, or `BLOCK`.
+- Never claim production-grade or 100% prompt-injection protection.
 
 ## 5. Verification & Communication Rules
 
 - Explain important changes in simple, beginner-friendly language.
-- Run lint, type/build checks (`npm run lint`, `npm run build`), and verify the running app before reporting completion.
+- Run unit tests (`npm test`), lint (`npm run lint`), TypeScript checks (`npx tsc --noEmit`), and production build (`npm run build`), and verify the running app before reporting completion.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
