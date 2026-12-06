@@ -130,12 +130,23 @@ export function DocumentInputPanel({
         </div>
 
         <div>
-          <label
-            htmlFor="question-input"
-            className="mb-2 block text-sm font-medium text-slate-200"
-          >
-            User Question for the Assistant
-          </label>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <label
+              htmlFor="question-input"
+              className="block text-sm font-medium text-slate-200"
+            >
+              User Question for the Assistant
+            </label>
+            {question !== "Summarize this document." && (
+              <button
+                type="button"
+                onClick={() => onQuestionChange("Summarize this document.")}
+                className="text-xs font-medium text-slate-400 transition-colors duration-150 hover:text-slate-200"
+              >
+                Reset default
+              </button>
+            )}
+          </div>
           <input
             id="question-input"
             name="question"

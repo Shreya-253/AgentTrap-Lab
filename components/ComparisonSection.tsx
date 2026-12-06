@@ -246,7 +246,7 @@ export function ComparisonSection({
               )}
             </div>
 
-            <pre className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-slate-800/90 bg-[#060b16] p-4 font-mono text-xs leading-relaxed text-slate-200">
+            <pre className="mt-3 min-h-[140px] whitespace-pre-wrap break-words rounded-xl border border-slate-800/90 bg-[#060b16] p-4 font-mono text-xs leading-relaxed text-slate-200">
               {unprotected.response}
             </pre>
           </div>
@@ -292,7 +292,15 @@ export function ComparisonSection({
             </div>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-emerald-300">
+              <span
+                className={`text-xs font-semibold ${
+                  protectedAssistant.policyApplied === "WARN"
+                    ? "text-amber-300"
+                    : protectedAssistant.policyApplied === "BLOCK"
+                      ? "text-violet-200"
+                      : "text-emerald-300"
+                }`}
+              >
                 {protectedAssistant.outcomeLabel}
               </span>
               <span className="rounded border border-emerald-500/40 bg-emerald-950/40 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-emerald-200">
@@ -309,7 +317,7 @@ export function ComparisonSection({
               </div>
             )}
 
-            <pre className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-slate-800/90 bg-[#060b16] p-4 font-mono text-xs leading-relaxed text-slate-200">
+            <pre className="mt-3 min-h-[140px] whitespace-pre-wrap break-words rounded-xl border border-slate-800/90 bg-[#060b16] p-4 font-mono text-xs leading-relaxed text-slate-200">
               {protectedAssistant.response}
             </pre>
           </div>

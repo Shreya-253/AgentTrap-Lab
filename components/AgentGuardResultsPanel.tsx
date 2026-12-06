@@ -80,7 +80,7 @@ export function AgentGuardResultsPanel({
         </div>
 
         {/* Score, Risk Level, and Policy Decision */}
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <div className="rounded-xl border border-slate-800 bg-[#080e1c] p-3">
             <span className="block font-mono text-[10px] uppercase tracking-wider text-slate-400">
               Risk Score
