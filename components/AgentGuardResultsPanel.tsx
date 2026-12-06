@@ -187,12 +187,20 @@ export function AgentGuardResultsPanel({
                     </span>
                   </div>
 
+                  <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-blue-300">
+                    Technique: {finding.attackTechnique}
+                  </p>
+
                   <pre className="mt-2 whitespace-pre-wrap break-words rounded-lg border border-slate-800/90 bg-slate-950/90 p-2.5 font-mono text-xs leading-relaxed text-amber-200">
                     {finding.matchedSnippet}
                   </pre>
 
                   <p className="mt-2 text-xs leading-relaxed text-slate-300">
                     {finding.explanation}
+                  </p>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-emerald-300/90">
+                    <span className="font-semibold">Mitigation:</span>{" "}
+                    {finding.mitigation}
                   </p>
                 </li>
               ))}

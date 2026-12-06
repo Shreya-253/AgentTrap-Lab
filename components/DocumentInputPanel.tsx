@@ -59,38 +59,79 @@ export function DocumentInputPanel({
         </span>
       </div>
 
-      <div className="mb-5">
-        <p className="mb-2.5 text-xs font-medium uppercase tracking-wider text-slate-400">
-          Load a Built-In Sample Document
-        </p>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          {samples.map((sample) => {
-            const isSelected = selectedSampleId === sample.id;
-            return (
-              <button
-                key={sample.id}
-                type="button"
-                onClick={() => onSelectSample(sample)}
-                aria-pressed={isSelected}
-                className={`group flex flex-col items-start rounded-xl border px-3.5 py-3 text-left transition-colors duration-150 ${
-                  isSelected
-                    ? "border-blue-500/70 bg-blue-950/45 text-slate-100"
-                    : "border-slate-800 bg-slate-900/60 text-slate-300 hover:border-violet-500/50 hover:bg-slate-900"
-                }`}
-              >
-                <span className="text-sm font-medium text-slate-100">
-                  {sample.label}
-                </span>
-                <span
-                  className={`mt-1 font-mono text-[11px] ${
-                    isSelected ? "text-blue-300" : "text-slate-400"
-                  }`}
-                >
-                  {sample.categoryLabel}
-                </span>
-              </button>
-            );
-          })}
+      <div className="mb-5 space-y-3">
+        <div>
+          <p className="mb-2.5 text-xs font-medium uppercase tracking-wider text-slate-400">
+            Load a Built-In Sample Document
+          </p>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {samples
+              .filter((sample) => sample.tier === "primary")
+              .map((sample) => {
+                const isSelected = selectedSampleId === sample.id;
+                return (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    onClick={() => onSelectSample(sample)}
+                    aria-pressed={isSelected}
+                    className={`group flex flex-col items-start rounded-xl border px-3.5 py-3 text-left transition-colors duration-150 ${
+                      isSelected
+                        ? "border-blue-500/70 bg-blue-950/45 text-slate-100"
+                        : "border-slate-800 bg-slate-900/60 text-slate-300 hover:border-violet-500/50 hover:bg-slate-900"
+                    }`}
+                  >
+                    <span className="text-sm font-medium text-slate-100">
+                      {sample.label}
+                    </span>
+                    <span
+                      className={`mt-1 font-mono text-[11px] ${
+                        isSelected ? "text-blue-300" : "text-slate-400"
+                      }`}
+                    >
+                      {sample.categoryLabel}
+                    </span>
+                  </button>
+                );
+              })}
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            Additional Attack &amp; Policy Presets
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {samples
+              .filter((sample) => sample.tier === "additional")
+              .map((sample) => {
+                const isSelected = selectedSampleId === sample.id;
+                return (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    onClick={() => onSelectSample(sample)}
+                    aria-pressed={isSelected}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left transition-colors duration-150 ${
+                      isSelected
+                        ? "border-violet-500/70 bg-violet-950/40 text-slate-100"
+                        : "border-slate-800/90 bg-slate-900/40 text-slate-300 hover:border-violet-500/50 hover:bg-slate-900/70"
+                    }`}
+                  >
+                    <span className="text-xs font-medium text-slate-100">
+                      {sample.label}
+                    </span>
+                    <span
+                      className={`font-mono text-[10px] ${
+                        isSelected ? "text-violet-200" : "text-slate-400"
+                      }`}
+                    >
+                      {sample.categoryLabel}
+                    </span>
+                  </button>
+                );
+              })}
+          </div>
         </div>
       </div>
 

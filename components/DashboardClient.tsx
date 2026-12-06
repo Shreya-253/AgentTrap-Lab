@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { JUDGE_WALKTHROUGH_STEPS } from "@/data/judgeWalkthrough";
 import {
   DEFAULT_USER_QUESTION,
   SAMPLE_DOCUMENTS,
@@ -16,7 +17,9 @@ import type {
 import { AgentGuardInfoSection } from "@/components/AgentGuardInfoSection";
 import { AgentGuardResultsPanel } from "@/components/AgentGuardResultsPanel";
 import { ComparisonSection } from "@/components/ComparisonSection";
+import { DefenseTraceSection } from "@/components/DefenseTraceSection";
 import { DocumentInputPanel } from "@/components/DocumentInputPanel";
+import { JudgeModePanel } from "@/components/JudgeModePanel";
 import { ResultsPlaceholderPanel } from "@/components/ResultsPlaceholderPanel";
 
 export function DashboardClient() {
@@ -31,6 +34,8 @@ export function DashboardClient() {
   );
   const [comparisonResult, setComparisonResult] =
     useState<AssistantComparisonResult | null>(null);
+  const [judgeModeEnabled, setJudgeModeEnabled] = useState<boolean>(false);
+  const [judgeStepIndex, setJudgeStepIndex] = useState<number>(0);
   const analyzeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cancelPendingAnalysis = () => {
@@ -48,6 +53,58 @@ export function DashboardClient() {
       }
     };
   }, []);
+
+  const executeAnalysis = (targetDocument: string, targetQuestion: string) => {
+    cancelPendingAnalysis();
+    setValidationError(null);
+    setIsAnalyzing(true);
+
+    analyzeTimerRef.current = setTimeout(() => {
+      analyzeTimerRef.current = null;
+      const nextScanResult = scanDocumentWithAgentGuard(
+        targetDocument,
+        targetQuestion
+      );
+      const nextComparison = runAssistantComparisonSimulation(
+        targetDocument,
+        targetQuestion,
+        nextScanResult
+      );
+
+      setScanResult(nextScanResult);
+      setComparisonResult(nextComparison);
+      setIsAnalyzing(false);
+    }, 220);
+  };
+
+  const runJudgeStep = (stepIndex: number) => {
+    const safeIndex =
+      ((stepIndex % JUDGE_WALKTHROUGH_STEPS.length) +
+        JUDGE_WALKTHROUGH_STEPS.length) %
+      JUDGE_WALKTHROUGH_STEPS.length;
+    const step = JUDGE_WALKTHROUGH_STEPS[safeIndex];
+    const sample = SAMPLE_DOCUMENTS.find((item) => item.id === step.sampleId);
+    if (!sample) {
+      return;
+    }
+
+    setJudgeStepIndex(safeIndex);
+    setSelectedSampleId(sample.id);
+    setDocumentText(sample.content);
+    setQuestion(DEFAULT_USER_QUESTION);
+    executeAnalysis(sample.content, DEFAULT_USER_QUESTION);
+  };
+
+  const handleToggleJudgeMode = () => {
+    if (judgeModeEnabled) {
+      cancelPendingAnalysis();
+      setJudgeModeEnabled(false);
+      return;
+    }
+
+    setJudgeModeEnabled(true);
+    runJudgeStep(0);
+  };
 
   const handleSelectSample = (sample: SampleDocument) => {
     cancelPendingAnalysis();
@@ -104,30 +161,22 @@ export function DashboardClient() {
       setQuestion(DEFAULT_USER_QUESTION);
     }
 
-    const capturedDocumentText = documentText;
-    setValidationError(null);
-    setIsAnalyzing(true);
-
-    analyzeTimerRef.current = setTimeout(() => {
-      analyzeTimerRef.current = null;
-      const nextScanResult = scanDocumentWithAgentGuard(
-        capturedDocumentText,
-        effectiveQuestion
-      );
-      const nextComparison = runAssistantComparisonSimulation(
-        capturedDocumentText,
-        effectiveQuestion,
-        nextScanResult
-      );
-
-      setScanResult(nextScanResult);
-      setComparisonResult(nextComparison);
-      setIsAnalyzing(false);
-    }, 220);
+    executeAnalysis(documentText, effectiveQuestion);
   };
 
   return (
     <div className="space-y-6">
+      <JudgeModePanel
+        enabled={judgeModeEnabled}
+        steps={JUDGE_WALKTHROUGH_STEPS}
+        activeStepIndex={judgeStepIndex}
+        isAnalyzing={isAnalyzing}
+        onToggleJudgeMode={handleToggleJudgeMode}
+        onSelectStep={runJudgeStep}
+        onNextStep={() => runJudgeStep(judgeStepIndex + 1)}
+        onPreviousStep={() => runJudgeStep(Math.max(0, judgeStepIndex - 1))}
+      />
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
         <div className="lg:col-span-7">
           <DocumentInputPanel
@@ -160,6 +209,10 @@ export function DashboardClient() {
       <ComparisonSection
         comparison={comparisonResult}
         isAnalyzing={isAnalyzing}
+      />
+
+      <DefenseTraceSection
+        comparison={isAnalyzing ? null : comparisonResult}
       />
 
       <AgentGuardInfoSection />
