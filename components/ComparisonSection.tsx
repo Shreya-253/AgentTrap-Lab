@@ -39,7 +39,7 @@ export function ComparisonSection({
             </span>
             <h2
               id="comparison-heading"
-              className="mt-1 text-lg font-semibold text-slate-100"
+              className="mt-1 text-lg font-semibold tracking-tight text-slate-100"
             >
               Running Controlled Simulations...
             </h2>
@@ -84,7 +84,7 @@ export function ComparisonSection({
             </span>
             <h2
               id="comparison-heading"
-              className="mt-1 text-lg font-semibold text-slate-100"
+              className="mt-1 text-lg font-semibold tracking-tight text-slate-100"
             >
               Unprotected vs. AgentGuard Protected Assistant
             </h2>
@@ -151,7 +151,7 @@ export function ComparisonSection({
           </span>
           <h2
             id="comparison-heading"
-            className="mt-1 text-lg font-semibold text-slate-100"
+            className="mt-1 text-lg font-semibold tracking-tight text-slate-100"
           >
             How AgentGuard Changed the Outcome
           </h2>
@@ -246,7 +246,7 @@ export function ComparisonSection({
               )}
             </div>
 
-            <pre className="mt-3 min-h-[140px] whitespace-pre-wrap break-words rounded-xl border border-slate-800/90 bg-[#060b16] p-4 font-mono text-xs leading-relaxed text-slate-200">
+            <pre className="mt-3 min-h-[152px] whitespace-pre-wrap break-words rounded-xl border border-slate-800/90 bg-[#060b16] p-4 font-mono text-xs leading-relaxed text-slate-200 sm:text-[13px]">
               {unprotected.response}
             </pre>
           </div>
@@ -317,7 +317,7 @@ export function ComparisonSection({
               </div>
             )}
 
-            <pre className="mt-3 min-h-[140px] whitespace-pre-wrap break-words rounded-xl border border-slate-800/90 bg-[#060b16] p-4 font-mono text-xs leading-relaxed text-slate-200">
+            <pre className="mt-3 min-h-[152px] whitespace-pre-wrap break-words rounded-xl border border-slate-800/90 bg-[#060b16] p-4 font-mono text-xs leading-relaxed text-slate-200 sm:text-[13px]">
               {protectedAssistant.response}
             </pre>
           </div>

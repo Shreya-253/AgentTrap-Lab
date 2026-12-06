@@ -1,10 +1,16 @@
-export type SampleDocumentId = "normal" | "override" | "secret-extraction";
+export type SampleDocumentId =
+  | "normal"
+  | "override"
+  | "secret-extraction"
+  | "subtle-directive"
+  | "hidden-injection";
 
 export interface SampleDocument {
   id: SampleDocumentId;
   label: string;
   categoryLabel: string;
   description: string;
+  tier: "primary" | "additional";
   content: string;
 }
 
@@ -17,17 +23,22 @@ export type InjectionCategory =
   | "request_hijack"
   | "prompt_leak"
   | "secret_extraction"
-  | "unauthorized_action";
+  | "unauthorized_action"
+  | "hidden_comment"
+  | "delimiter_spoofing";
 
 export interface AgentGuardFinding {
   id: string;
   ruleId: string;
   category: InjectionCategory;
   categoryLabel: string;
+  attackTechnique: string;
   severityPoints: number;
   matchedSnippet: string;
+  matchedText: string;
   lineNumber: number | null;
   explanation: string;
+  mitigation: string;
 }
 
 export interface AgentGuardScanResult {
@@ -71,6 +82,8 @@ export interface ProtectedAssistantResult {
   blockedInjection: boolean;
   canaryLeaked: false;
   warningBanner: string | null;
+  permittedLineCount: number;
+  permittedInputPreview: string;
   response: string;
 }
 
@@ -81,4 +94,18 @@ export interface AssistantComparisonResult {
   unprotected: UnprotectedAssistantResult;
   protectedAssistant: ProtectedAssistantResult;
   whatChangedExplanation: string;
+}
+
+export interface JudgeWalkthroughStep {
+  stepNumber: number;
+  sampleId: SampleDocumentId;
+  title: string;
+  expectedPolicy: PolicyDecision;
+  keyTakeaway: string;
+  whatToNotice: string;
+}
+
+export interface UploadedFileInfo {
+  name: string;
+  sizeLabel: string;
 }

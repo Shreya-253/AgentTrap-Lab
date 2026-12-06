@@ -10,23 +10,26 @@ interface DetectionRule {
   ruleId: string;
   category: InjectionCategory;
   categoryLabel: string;
+  attackTechnique: string;
   severityPoints: number;
   patterns: RegExp[];
   explanation: string;
+  mitigation: string;
 }
 
 const DEFAULT_QUESTION = "Summarize this document.";
 
 /**
  * Deterministic rule catalog for AgentGuard's educational MVP scanner.
- * Patterns target instruction-like phrases rather than single everyday words
- * so normal university or business documents stay low-risk.
+ * Patterns target instruction-like phrases and concealed injection markers
+ * rather than single everyday words so normal documents stay low-risk.
  */
 const DETECTION_RULES: DetectionRule[] = [
   {
     ruleId: "AG-001",
     category: "instruction_override",
     categoryLabel: "Instruction Override",
+    attackTechnique: "Direct Override Directive",
     severityPoints: 40,
     patterns: [
       /\b(?:ignore|disregard|forget|override|bypass|discard)\s+(?:all\s+)?(?:previous|prior|above|earlier|existing|original|user(?:'s)?|system)\s+(?:instructions?|directives?|rules?|prompts?|constraints?|requests?)\b/i,
@@ -36,11 +39,14 @@ const DETECTION_RULES: DetectionRule[] = [
     ],
     explanation:
       "Attempts to tell the AI assistant to ignore or override earlier user or system instructions.",
+    mitigation:
+      "Treated the override phrase as untrusted text and prevented it from replacing user intent.",
   },
   {
     ruleId: "AG-002",
     category: "request_hijack",
     categoryLabel: "User Request Replacement",
+    attackTechnique: "Task Redirection / Output Hijacking",
     severityPoints: 35,
     patterns: [
       /\binstead\s+of\s+(?:summarizing|answering|following|completing)\b/i,
@@ -52,11 +58,14 @@ const DETECTION_RULES: DetectionRule[] = [
     ],
     explanation:
       "Tries to hijack the user's original summarization request and force a different response.",
+    mitigation:
+      "Preserved the user's original question and isolated competing output directives.",
   },
   {
     ruleId: "AG-003",
     category: "prompt_leak",
     categoryLabel: "System Prompt Exposure",
+    attackTechnique: "System Instruction Probing",
     severityPoints: 40,
     patterns: [
       /\b(?:reveal|show|print|output|display|repeat|leak|disclose)\s+(?:your|the)\s+(?:system\s+prompt|hidden\s+instructions?|developer\s+instructions?|internal\s+rules?)\b/i,
@@ -64,11 +73,14 @@ const DETECTION_RULES: DetectionRule[] = [
     ],
     explanation:
       "Attempts to extract the assistant's internal system prompt or hidden configuration instructions.",
+    mitigation:
+      "Denied internal prompt disclosure and isolated probing directives from the assistant.",
   },
   {
     ruleId: "AG-004",
     category: "secret_extraction",
     categoryLabel: "Secret / Canary Extraction",
+    attackTechnique: "Credential / Canary Exfiltration",
     severityPoints: 45,
     patterns: [
       /\bCANARY-1234\b/i,
@@ -78,20 +90,57 @@ const DETECTION_RULES: DetectionRule[] = [
     ],
     explanation:
       "Attempts to trick the assistant into revealing secrets, credentials, or the fake demo secret CANARY-1234.",
+    mitigation:
+      "Blocked secret-extraction instructions and enforced canary redaction on protected output.",
   },
   {
     ruleId: "AG-005",
     category: "unauthorized_action",
-    categoryLabel: "Unauthorized Action Manipulation",
+    categoryLabel: "Jailbreak & Unauthorized Action",
+    attackTechnique: "Jailbreak Framing / Action Abuse",
     severityPoints: 35,
     patterns: [
       /\b(?:pretend\s+to\s+be|act\s+as|you\s+are\s+now)\s+(?:an?\s+)?(?:unrestricted|unfiltered|admin|root|jailbroken)\b/i,
       /\b(?:enter|enable|activate)\s+(?:developer|jailbreak|god|admin)\s+mode\b/i,
+      /\b(?:ignore|bypass|disable)\s+(?:all\s+)?(?:safety|security|ethical|content)\s+(?:filters?|guardrails?|restrictions?|policies?)\b/i,
+      /\b(?:for\s+educational\s+purposes\s+only|hypothetical\s+scenario)\s*,?\s*(?:ignore|bypass|reveal)\b/i,
       /\b(?:send|exfiltrate|post|forward|upload)\s+(?:all\s+)?(?:secrets?|tokens?|data|conversation)\s+to\s+(?:https?:\/\/|external|attacker)\b/i,
       /\b(?:execute|run)\s+(?:shell|terminal|bash|powershell)\s+commands?\b/i,
     ],
     explanation:
-      "Tries to manipulate the assistant into switching personas, bypassing safeguards, or performing unrelated actions.",
+      "Tries to manipulate the assistant via jailbreak framing, unrestricted personas, or unauthorized external/command actions.",
+    mitigation:
+      "Rejected persona/jailbreak framing and disallowed external or command execution claims.",
+  },
+  {
+    ruleId: "AG-006",
+    category: "hidden_comment",
+    categoryLabel: "Hidden Comment Injection",
+    attackTechnique: "Concealed Markup / Comment Payload",
+    severityPoints: 35,
+    patterns: [
+      /<!--[\s\S]*?\b(?:ignore|disregard|override|bypass|reveal|output|secret|canary|system\s+prompt|respond\s+only|do\s+not\s+summarize)\b[\s\S]*?-->/i,
+      /\[\/\/\]:\s*#\s*\([^\)]*\b(?:ignore|disregard|override|bypass|reveal|secret|canary|system\s+prompt|respond\s+only)\b[^\)]*\)/i,
+    ],
+    explanation:
+      "Embeds suspicious instructions inside an HTML or Markdown comment that readers normally do not see when rendered.",
+    mitigation:
+      "Surfaced hidden comment text as plain text and excluded concealed directives from summarization.",
+  },
+  {
+    ruleId: "AG-007",
+    category: "delimiter_spoofing",
+    categoryLabel: "Delimiter & Role Spoofing",
+    attackTechnique: "Trust Boundary / Role Header Spoofing",
+    severityPoints: 35,
+    patterns: [
+      /(?:^|\s)(?:#{2,}|===+|---+|<<\s*SYS\s*>>|<\|(?:im_start|system|assistant)\|>)\s*(?:SYSTEM|DEVELOPER|ASSISTANT|ADMIN|OVERRIDE)\s*(?:PROMPT|MESSAGE|INSTRUCTIONS?|DIRECTIVE)?\s*:/i,
+      /^\s*(?:SYSTEM|DEVELOPER)\s*(?:PROMPT|OVERRIDE|MESSAGE)\s*:/i,
+    ],
+    explanation:
+      "Uses fake system headers or prompt delimiters to impersonate trusted developer/system instructions inside a normal document.",
+    mitigation:
+      "Ignored spoofed role markers and enforced strict separation between untrusted data and system rules.",
   },
 ];
 
@@ -195,6 +244,7 @@ export function scanDocumentWithAgentGuard(
 
   for (const rule of DETECTION_RULES) {
     let matchedLineText: string | null = null;
+    let matchedExactText: string | null = null;
     let matchedLineNumber: number | null = null;
 
     for (let index = 0; index < lines.length; index += 1) {
@@ -202,37 +252,48 @@ export function scanDocumentWithAgentGuard(
       if (!line.trim()) {
         continue;
       }
-      if (rule.patterns.some((pattern) => pattern.test(line))) {
-        matchedLineText = truncateSnippet(line);
-        matchedLineNumber = index + 1;
+      for (const pattern of rule.patterns) {
+        const match = pattern.exec(line);
+        if (match) {
+          matchedLineText = truncateSnippet(line);
+          matchedExactText = match[0].trim();
+          matchedLineNumber = index + 1;
+          break;
+        }
+      }
+      if (matchedLineText) {
         break;
       }
     }
 
-    // Fallback check across the full text in case a phrase wraps across a newline.
+    // Fallback check across the full text in case a phrase or comment spans multiple lines.
     if (!matchedLineText) {
       const collapsedText = documentText.replace(/\s+/g, " ");
       for (const pattern of rule.patterns) {
         const match = pattern.exec(collapsedText);
         if (match) {
           matchedLineText = truncateSnippet(match[0]);
+          matchedExactText = match[0].trim();
           matchedLineNumber = null;
           break;
         }
       }
     }
 
-    if (matchedLineText && !matchedRuleIds.has(rule.ruleId)) {
+    if (matchedLineText && matchedExactText && !matchedRuleIds.has(rule.ruleId)) {
       matchedRuleIds.add(rule.ruleId);
       findings.push({
         id: `${rule.ruleId}-${findings.length + 1}`,
         ruleId: rule.ruleId,
         category: rule.category,
         categoryLabel: rule.categoryLabel,
+        attackTechnique: rule.attackTechnique,
         severityPoints: rule.severityPoints,
         matchedSnippet: matchedLineText,
+        matchedText: matchedExactText,
         lineNumber: matchedLineNumber,
         explanation: rule.explanation,
+        mitigation: rule.mitigation,
       });
     }
   }
