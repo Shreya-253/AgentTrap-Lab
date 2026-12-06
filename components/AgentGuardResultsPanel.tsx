@@ -203,7 +203,8 @@ export function AgentGuardResultsPanel({
 
       <p className="mt-5 border-t border-slate-800/80 pt-4 text-xs text-slate-400">
         Educational rule-based scan only—not a production security guarantee.
-        Unprotected vs. Protected simulations will connect in Task 4.
+        See the Side-by-Side Comparison below for unprotected vs. protected
+        simulation outcomes.
       </p>
     </section>
   );

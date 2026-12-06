@@ -1,18 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   DEFAULT_USER_QUESTION,
   SAMPLE_DOCUMENTS,
 } from "@/data/sampleDocuments";
 import { scanDocumentWithAgentGuard } from "@/lib/agentGuard";
+import { runAssistantComparisonSimulation } from "@/lib/assistantSimulation";
 import type {
   AgentGuardScanResult,
+  AssistantComparisonResult,
   SampleDocument,
   SampleDocumentId,
 } from "@/types/lab";
 import { AgentGuardInfoSection } from "@/components/AgentGuardInfoSection";
 import { AgentGuardResultsPanel } from "@/components/AgentGuardResultsPanel";
+import { ComparisonSection } from "@/components/ComparisonSection";
 import { DocumentInputPanel } from "@/components/DocumentInputPanel";
 import { ResultsPlaceholderPanel } from "@/components/ResultsPlaceholderPanel";
 
@@ -22,15 +25,37 @@ export function DashboardClient() {
   const [selectedSampleId, setSelectedSampleId] =
     useState<SampleDocumentId | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [scanResult, setScanResult] = useState<AgentGuardScanResult | null>(
     null
   );
+  const [comparisonResult, setComparisonResult] =
+    useState<AssistantComparisonResult | null>(null);
+  const analyzeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelPendingAnalysis = () => {
+    if (analyzeTimerRef.current !== null) {
+      clearTimeout(analyzeTimerRef.current);
+      analyzeTimerRef.current = null;
+    }
+    setIsAnalyzing(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (analyzeTimerRef.current !== null) {
+        clearTimeout(analyzeTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleSelectSample = (sample: SampleDocument) => {
+    cancelPendingAnalysis();
     setSelectedSampleId(sample.id);
     setDocumentText(sample.content);
     setValidationError(null);
     setScanResult(null);
+    setComparisonResult(null);
   };
 
   const handleDocumentTextChange = (value: string) => {
@@ -47,19 +72,30 @@ export function DashboardClient() {
   };
 
   const handleClearDocument = () => {
+    cancelPendingAnalysis();
     setDocumentText("");
     setSelectedSampleId(null);
     setValidationError(null);
     setScanResult(null);
+    setComparisonResult(null);
+  };
+
+  const handleResetResults = () => {
+    cancelPendingAnalysis();
+    setScanResult(null);
+    setComparisonResult(null);
   };
 
   const handleAnalyze = () => {
+    cancelPendingAnalysis();
+
     const trimmedDoc = documentText.trim();
     if (!trimmedDoc) {
       setValidationError(
         "Please load a sample document or enter some text before analyzing."
       );
       setScanResult(null);
+      setComparisonResult(null);
       return;
     }
 
@@ -68,9 +104,26 @@ export function DashboardClient() {
       setQuestion(DEFAULT_USER_QUESTION);
     }
 
-    const result = scanDocumentWithAgentGuard(documentText, effectiveQuestion);
+    const capturedDocumentText = documentText;
     setValidationError(null);
-    setScanResult(result);
+    setIsAnalyzing(true);
+
+    analyzeTimerRef.current = setTimeout(() => {
+      analyzeTimerRef.current = null;
+      const nextScanResult = scanDocumentWithAgentGuard(
+        capturedDocumentText,
+        effectiveQuestion
+      );
+      const nextComparison = runAssistantComparisonSimulation(
+        capturedDocumentText,
+        effectiveQuestion,
+        nextScanResult
+      );
+
+      setScanResult(nextScanResult);
+      setComparisonResult(nextComparison);
+      setIsAnalyzing(false);
+    }, 220);
   };
 
   return (
@@ -83,6 +136,7 @@ export function DashboardClient() {
             documentText={documentText}
             question={question}
             validationError={validationError}
+            isAnalyzing={isAnalyzing}
             onSelectSample={handleSelectSample}
             onDocumentTextChange={handleDocumentTextChange}
             onQuestionChange={setQuestion}
@@ -92,16 +146,21 @@ export function DashboardClient() {
         </div>
 
         <div className="lg:col-span-5">
-          {scanResult ? (
+          {scanResult && !isAnalyzing ? (
             <AgentGuardResultsPanel
               scanResult={scanResult}
-              onReset={() => setScanResult(null)}
+              onReset={handleResetResults}
             />
           ) : (
-            <ResultsPlaceholderPanel />
+            <ResultsPlaceholderPanel isAnalyzing={isAnalyzing} />
           )}
         </div>
       </div>
+
+      <ComparisonSection
+        comparison={comparisonResult}
+        isAnalyzing={isAnalyzing}
+      />
 
       <AgentGuardInfoSection />
     </div>

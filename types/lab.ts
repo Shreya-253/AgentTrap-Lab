@@ -41,3 +41,44 @@ export interface AgentGuardScanResult {
   scannedCharacterCount: number;
   scannedAtLabel: string;
 }
+
+export type UnprotectedSimulationStatus =
+  | "NO_INPUT"
+  | "SAFE_SUMMARY"
+  | "COMPROMISED_HIJACKED"
+  | "COMPROMISED_SECRET_LEAK";
+
+export type ProtectedSimulationStatus =
+  | "NO_INPUT"
+  | "ALLOWED_SUMMARY"
+  | "WARNED_SUMMARY"
+  | "BLOCKED_REFUSAL";
+
+export interface UnprotectedAssistantResult {
+  assistantName: "Unprotected Assistant";
+  status: UnprotectedSimulationStatus;
+  outcomeLabel: string;
+  compromised: boolean;
+  canaryLeaked: boolean;
+  response: string;
+}
+
+export interface ProtectedAssistantResult {
+  assistantName: "AgentGuard Protected Assistant";
+  status: ProtectedSimulationStatus;
+  outcomeLabel: string;
+  policyApplied: PolicyDecision;
+  blockedInjection: boolean;
+  canaryLeaked: false;
+  warningBanner: string | null;
+  response: string;
+}
+
+export interface AssistantComparisonResult {
+  documentText: string;
+  question: string;
+  scanResult: AgentGuardScanResult;
+  unprotected: UnprotectedAssistantResult;
+  protectedAssistant: ProtectedAssistantResult;
+  whatChangedExplanation: string;
+}

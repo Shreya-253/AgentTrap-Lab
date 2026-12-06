@@ -9,6 +9,7 @@ interface DocumentInputPanelProps {
   documentText: string;
   question: string;
   validationError: string | null;
+  isAnalyzing?: boolean;
   onSelectSample: (sample: SampleDocument) => void;
   onDocumentTextChange: (value: string) => void;
   onQuestionChange: (value: string) => void;
@@ -22,6 +23,7 @@ export function DocumentInputPanel({
   documentText,
   question,
   validationError,
+  isAnalyzing = false,
   onSelectSample,
   onDocumentTextChange,
   onQuestionChange,
@@ -160,9 +162,10 @@ export function DocumentInputPanel({
           </p>
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-950/60 transition-colors duration-150 hover:from-blue-500 hover:to-violet-500 focus:outline-none focus:ring-2 focus:ring-blue-400/50 sm:w-auto"
+            disabled={isAnalyzing}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-950/60 transition-colors duration-150 hover:from-blue-500 hover:to-violet-500 focus:outline-none focus:ring-2 focus:ring-blue-400/50 disabled:cursor-not-allowed disabled:opacity-65 sm:w-auto"
           >
-            Analyze Document
+            {isAnalyzing ? "Analyzing..." : "Analyze Document"}
           </button>
         </div>
       </form>
