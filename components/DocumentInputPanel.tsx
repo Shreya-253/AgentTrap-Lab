@@ -40,7 +40,7 @@ export function DocumentInputPanel({
   return (
     <section
       aria-labelledby="input-panel-heading"
-      className="rounded-2xl border border-slate-800/90 bg-[#0d1526]/90 p-5 shadow-lg shadow-slate-950/50 sm:p-6"
+      className="flex h-full flex-col justify-between rounded-2xl border border-slate-800/90 bg-[#0d1526]/90 p-5 shadow-lg shadow-slate-950/50 sm:p-6"
     >
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-slate-800/80 pb-4">
         <div>
@@ -49,7 +49,7 @@ export function DocumentInputPanel({
           </span>
           <h2
             id="input-panel-heading"
-            className="mt-1 text-lg font-semibold text-slate-100"
+            className="mt-1 text-lg font-semibold tracking-tight text-slate-100"
           >
             Submit Document &amp; Task Prompt
           </h2>

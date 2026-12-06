@@ -20,7 +20,7 @@ export function ResultsPlaceholderPanel({
               </span>
               <h2
                 id="scanning-state-heading"
-                className="mt-1 text-lg font-semibold text-slate-100"
+                className="mt-1 text-lg font-semibold tracking-tight text-slate-100"
               >
                 Inspecting Document...
               </h2>
@@ -54,7 +54,7 @@ export function ResultsPlaceholderPanel({
             </span>
             <h2
               id="empty-state-heading"
-              className="mt-1 text-lg font-semibold text-slate-100"
+              className="mt-1 text-lg font-semibold tracking-tight text-slate-100"
             >
               Ready for Document Inspection
             </h2>

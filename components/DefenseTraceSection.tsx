@@ -105,7 +105,7 @@ export function DefenseTraceSection({ comparison }: DefenseTraceSectionProps) {
           </span>
           <h2
             id="defense-trace-heading"
-            className="mt-1 text-lg font-semibold text-slate-100"
+            className="mt-1 text-lg font-semibold tracking-tight text-slate-100"
           >
             Five-Step AgentGuard Security Pipeline
           </h2>
@@ -116,14 +116,14 @@ export function DefenseTraceSection({ comparison }: DefenseTraceSectionProps) {
       </div>
 
       {/* 5-Step Pipeline */}
-      <ol className="grid grid-cols-1 gap-3 md:grid-cols-5">
+      <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {pipelineSteps.map((item) => (
           <li
             key={item.step}
             className="flex flex-col justify-between rounded-xl border border-slate-800 bg-[#080e1c] p-3.5"
           >
             <div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="font-mono text-xs font-bold text-slate-500">
                   STEP {item.step}
                 </span>
@@ -151,20 +151,25 @@ export function DefenseTraceSection({ comparison }: DefenseTraceSectionProps) {
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
               Plain-Text Document Inspector
             </h3>
-            <span className="font-mono text-[11px] text-slate-400">
-              {scanResult.findings.length > 0
-                ? "Flagged phrases highlighted safely"
-                : "No suspicious phrases highlighted"}
-            </span>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-400">
+              {scanResult.findings.length > 0 ? (
+                <span className="inline-flex items-center gap-1.5 text-amber-200">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm bg-amber-400/35 ring-1 ring-amber-400/70" />
+                  Highlighted = Flagged directive
+                </span>
+              ) : (
+                <span>No suspicious phrases highlighted</span>
+              )}
+            </div>
           </div>
 
-          <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-slate-800/90 bg-[#060b16] p-3.5 font-mono text-xs leading-relaxed text-slate-300">
+          <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-slate-800/90 bg-[#060b16] p-4 font-mono text-xs leading-relaxed text-slate-300">
             {segments.map((segment, index) =>
               segment.finding ? (
                 <mark
                   key={`${segment.finding.id}-${index}`}
                   title={`${segment.finding.ruleId} (${segment.finding.categoryLabel}): ${segment.finding.explanation}`}
-                  className="rounded bg-amber-500/25 px-1 py-0.5 text-amber-200 ring-1 ring-amber-400/50"
+                  className="rounded bg-amber-400/20 px-1 py-0.5 text-amber-100 ring-1 ring-amber-400/60"
                 >
                   {segment.text}
                 </mark>
@@ -191,13 +196,13 @@ export function DefenseTraceSection({ comparison }: DefenseTraceSectionProps) {
               </p>
             </div>
           ) : (
-            <ul className="max-h-64 space-y-2.5 overflow-y-auto pr-1">
+            <ul className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
               {scanResult.findings.map((finding) => (
                 <li
                   key={`trace-${finding.id}`}
                   className="rounded-lg border border-slate-800/90 bg-[#060b16] p-3"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-[11px] font-semibold text-amber-300">
                       {finding.ruleId} • {finding.attackTechnique}
                     </span>

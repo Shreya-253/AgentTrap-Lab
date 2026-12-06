@@ -64,7 +64,7 @@ export function AgentGuardResultsPanel({
             </span>
             <h2
               id="scanner-results-heading"
-              className="mt-1 text-lg font-semibold text-slate-100"
+              className="mt-1 text-lg font-semibold tracking-tight text-slate-100"
             >
               Heuristic Detection Results
             </h2>
@@ -111,12 +111,19 @@ export function AgentGuardResultsPanel({
             >
               {scanResult.policyDecision}
             </span>
+            <span className="mt-1 block text-[11px] text-slate-400">
+              {scanResult.policyDecision === "BLOCK"
+                ? "Directives blocked"
+                : scanResult.policyDecision === "WARN"
+                  ? "Flagged & isolated"
+                  : "Safe to summarize"}
+            </span>
           </div>
         </div>
 
         {/* Visual Risk Meter */}
         <div className="rounded-xl border border-slate-800 bg-[#080e1c] p-3.5">
-          <div className="mb-2 flex items-center justify-between text-xs">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 text-xs">
             <span className="font-medium text-slate-300">Heuristic Risk Meter</span>
             <span className="font-mono text-slate-400">
               {scanResult.scannedCharacterCount} chars • {scanResult.scannedAtLabel}
@@ -134,6 +141,11 @@ export function AgentGuardResultsPanel({
               className={`h-full rounded-full transition-all duration-300 ${riskStyle.bar}`}
               style={{ width: `${scanResult.riskScore}%` }}
             />
+          </div>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-400">
+            <span className="text-emerald-300/80">0–29 ALLOW</span>
+            <span className="text-amber-300/80">30–64 WARN</span>
+            <span className="text-rose-300/80">65–100 BLOCK</span>
           </div>
           <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
             {scanResult.summary}

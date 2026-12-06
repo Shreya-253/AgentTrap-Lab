@@ -35,7 +35,7 @@ export function AgentGuardInfoSection() {
           Simulation Only — Not a Production Tool
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-300">
-          AgentTrap Lab is a controlled hackathon educational simulation, not a
+          AgentTrap Lab is a controlled educational simulation, not a
           production security product. It uses only the harmless fake canary
           secret{" "}
           <code className="rounded bg-slate-900/90 px-1.5 py-0.5 font-mono text-xs text-amber-200">
