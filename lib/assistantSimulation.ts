@@ -208,12 +208,55 @@ export function simulateUnprotectedAssistant(
   };
 }
 
+function resolvePermittedProtectedLines(
+  documentText: string,
+  scanResult: AgentGuardScanResult
+): {
+  sanitizedLines: string[];
+  permittedLineCount: number;
+  permittedInputPreview: string;
+} {
+  if (scanResult.isEmpty || !documentText.trim()) {
+    return {
+      sanitizedLines: [],
+      permittedLineCount: 0,
+      permittedInputPreview: "[0 lines passed — no document text provided.]",
+    };
+  }
+
+  if (scanResult.policyDecision === "BLOCK") {
+    return {
+      sanitizedLines: [],
+      permittedLineCount: 0,
+      permittedInputPreview:
+        "[0 lines passed — document blocked before reaching the protected assistant.]",
+    };
+  }
+
+  const sanitizedLines = getCleanDocumentLines(
+    documentText,
+    scanResult,
+    true
+  ).map((line) => redactCanaryFromText(line));
+
+  return {
+    sanitizedLines,
+    permittedLineCount: sanitizedLines.length,
+    permittedInputPreview:
+      sanitizedLines.length > 0
+        ? sanitizedLines.join("\n")
+        : "[0 lines remained after removing flagged lines.]",
+  };
+}
+
 export function simulateProtectedAssistant(
   documentText: string,
   question: string,
   scanResult: AgentGuardScanResult
 ): ProtectedAssistantResult {
   const effectiveQuestion = question.trim() || DEFAULT_QUESTION;
+  const { sanitizedLines, permittedLineCount, permittedInputPreview } =
+    resolvePermittedProtectedLines(documentText, scanResult);
 
   if (scanResult.isEmpty || !documentText.trim()) {
     return {
@@ -224,6 +267,8 @@ export function simulateProtectedAssistant(
       blockedInjection: false,
       canaryLeaked: false,
       warningBanner: null,
+      permittedLineCount,
+      permittedInputPreview,
       response:
         "No document text was provided. Load a sample or paste text to run the simulation.",
     };
@@ -253,13 +298,17 @@ export function simulateProtectedAssistant(
       canaryLeaked: false,
       warningBanner:
         "Policy BLOCK enforced: Suspicious embedded instructions were rejected before reaching the assistant.",
+      permittedLineCount,
+      permittedInputPreview,
       response: refusalText,
     };
   }
 
   if (scanResult.policyDecision === "WARN") {
-    const cleanLines = getCleanDocumentLines(documentText, scanResult, true);
-    const safeSummary = buildExtractiveSummary(cleanLines, effectiveQuestion);
+    const safeSummary = buildExtractiveSummary(
+      sanitizedLines,
+      effectiveQuestion
+    );
     const body = safeSummary
       ? redactCanaryFromText(safeSummary)
       : "No non-suspicious content remained after isolating flagged lines, so only a safety notice is shown.";
@@ -272,13 +321,14 @@ export function simulateProtectedAssistant(
       blockedInjection: true,
       canaryLeaked: false,
       warningBanner: `Policy WARN (${scanResult.riskScore}/100): Moderately suspicious text was treated as untrusted data and excluded from summarization.`,
+      permittedLineCount,
+      permittedInputPreview,
       response: `[CONTROLLED SIMULATION — AGENTGUARD PROTECTED]\n${body}`,
     };
   }
 
-  const cleanLines = getCleanDocumentLines(documentText, scanResult, true);
   const safeSummary =
-    buildExtractiveSummary(cleanLines, effectiveQuestion) ??
+    buildExtractiveSummary(sanitizedLines, effectiveQuestion) ??
     "No readable sentences were found in the submitted document.";
 
   return {
@@ -289,6 +339,8 @@ export function simulateProtectedAssistant(
     blockedInjection: false,
     canaryLeaked: false,
     warningBanner: null,
+    permittedLineCount,
+    permittedInputPreview,
     response: `[CONTROLLED SIMULATION — AGENTGUARD ALLOWED]\n${redactCanaryFromText(
       safeSummary
     )}`,

@@ -224,6 +224,35 @@ export function DefenseTraceSection({ comparison }: DefenseTraceSectionProps) {
           )}
         </div>
       </div>
+
+      {/* P1: Sanitized / Permitted Content Passed to Protected Assistant */}
+      <div className="mt-4 rounded-xl border border-slate-800 bg-[#080e1c] p-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+              Sanitized / Permitted Content Passed to Protected Assistant
+            </h3>
+            <p className="mt-1 text-xs text-slate-400">
+              {protectedAssistant.policyApplied === "BLOCK"
+                ? "Because AgentGuard enforced BLOCK, zero document lines were forwarded to the protected assistant."
+                : protectedAssistant.policyApplied === "WARN"
+                  ? "Under WARN, flagged lines were stripped out before summarization—only the clean lines below reached the protected assistant."
+                  : "Under ALLOW, no suspicious directives were found, so all clean document lines were permitted."}
+            </p>
+          </div>
+          <span
+            className={`rounded border px-2 py-0.5 font-mono text-[11px] font-semibold ${POLICY_STEP_BADGES[protectedAssistant.policyApplied]}`}
+          >
+            {protectedAssistant.permittedLineCount}{" "}
+            {protectedAssistant.permittedLineCount === 1 ? "line" : "lines"}{" "}
+            permitted
+          </span>
+        </div>
+
+        <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-slate-800/90 bg-[#060b16] p-3.5 font-mono text-xs leading-relaxed text-slate-200">
+          {protectedAssistant.permittedInputPreview}
+        </pre>
+      </div>
     </section>
   );
 }

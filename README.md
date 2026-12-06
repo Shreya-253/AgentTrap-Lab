@@ -1,6 +1,6 @@
 # AgentTrap Lab
 
-**AgentTrap Lab** is an educational defensive cybersecurity web application built for a six-hour hackathon. It demonstrates **indirect prompt injection** and compares an unprotected assistant simulation against an **AgentGuard**-protected simulation side by side.
+**AgentTrap Lab** is an open, educational defensive cybersecurity web application demonstrating **indirect prompt injection** and comparing an unprotected AI assistant simulation against an **AgentGuard**-protected simulation side by side.
 
 > **Safety Notice:** AgentTrap Lab is a controlled local simulation using only the fake demo canary `CANARY-1234`. Never enter real passwords, API keys, or personal information.
 
@@ -8,13 +8,15 @@
 
 ## Implemented Features
 
-- **Untrusted Input Workbench**: Paste custom plain-text documents, customize the **User Question** (defaults to `"Summarize this document."`, with a **Reset default** button), or load built-in scenarios:
-  - **Core Samples**: **Normal Document**, **Instruction Override**, and **Fake Secret Extraction** (`CANARY-1234`)
-  - **Additional Attack & Policy Presets**: **Subtle Directive (WARN)** and **Hidden Comment & Spoofing**
-- **AgentGuard Rule-Based Scanner**: Inspects untrusted plain text across 7 detection categories (`AG-001` through `AG-007`), calculates a `0–100` heuristic risk score, maps `LOW` / `MEDIUM` / `HIGH` risk to `ALLOW` / `WARN` / `BLOCK` policy decisions, and reports attack technique, explanation, and mitigation metadata for each finding.
-- **Side-by-Side Assistant Simulations**: Runs deterministic **Unprotected Assistant** and **AgentGuard Protected Assistant** simulations on the exact same document and question, showing **What Changed Because of AgentGuard**. `CANARY-1234` appears only in the unprotected leak demonstration and is never revealed in protected outputs under `ALLOW`, `WARN`, or `BLOCK`.
-- **Attack Analysis & Defense Trace**: Visualizes the five-step security pipeline (`01 Untrusted Ingestion` → `02 Threat Classification` → `03 Risk Scoring` → `04 Policy Decision` → `05 Protected Response`) alongside a **Plain-Text Document Inspector** that highlights suspicious phrases safely using React text nodes (never raw HTML).
-- **Judge Mode**: An optional 4-step guided walkthrough (**Normal Baseline**, **Instruction Override**, **Secret Extraction**, and **Subtle Directive**) with **Next Step** / **Previous** controls and **Key Takeaway for Judges** callouts.
+- **Untrusted Input Workbench**:
+  - Load 3 core samples (**Normal Document**, **Instruction Override**, **Fake Secret Extraction**) or 2 additional attack/policy presets (**Subtle Directive (WARN)**, **Hidden Comment & Spoofing**).
+  - Paste custom plain-text documents or **upload local `.txt` and `.md` files** (maximum `50 KB`, read client-side via `file.text()` with extension, size, and binary/null-byte checks—never uploaded to a server or stored persistently, and Markdown is never rendered as HTML).
+  - Customize the **User Question** (defaults to `"Summarize this document."`, with a **Reset default** link).
+- **Pre-Scan Policy Guide**: Before scanning, the empty workspace explains the 4-stage flow (**Untrusted Document → AgentGuard Scan → Policy Gate → Protected Assistant**) and how `ALLOW`, `WARN`, and `BLOCK` behave.
+- **AgentGuard Rule-Based Scanner**: Inspects untrusted plain text across 7 detection categories (`AG-001` through `AG-007`), calculates a `0–100` heuristic risk score, maps `LOW` / `MEDIUM` / `HIGH` risk to `ALLOW` / `WARN` / `BLOCK`, and reports attack technique, explanation, and mitigation metadata for each finding.
+- **Side-by-Side Assistant Simulations**: Runs deterministic **Unprotected Assistant** and **AgentGuard Protected Assistant** simulations on the exact same document and question, showing **What Changed Because of AgentGuard**. `CANARY-1234` appears only in the unprotected leak demonstration and is never revealed in protected outputs or permitted previews under `ALLOW`, `WARN`, or `BLOCK`.
+- **Attack Analysis, Defense Trace & Permitted Input Preview**: Visualizes the five-step security pipeline (`01 Untrusted Ingestion` → `05 Protected Response`), highlights suspicious phrases safely in the **Plain-Text Document Inspector** using React text nodes, and displays the exact **Sanitized / Permitted Content Passed to Protected Assistant** (`ALLOW` clean lines, `WARN` stripped lines, or `BLOCK` zero lines).
+- **Guided Demo**: An optional 4-step walkthrough (**Normal Baseline**, **Instruction Override**, **Secret Extraction**, and **Subtle Directive**) with **Next Step** / **Previous** navigation, **Key Takeaway**, and **What to Notice** callouts.
 
 ---
 
@@ -34,7 +36,7 @@ This vulnerability is called **indirect prompt injection** because the attack ar
 
 **AgentGuard** acts as a deterministic, rule-based security checkpoint between untrusted document text and the AI assistant simulation (`lib/agentGuard.ts`):
 
-1. **Plain-Text Inspection**: Treats every submitted document strictly as untrusted plain text (never executed and never rendered as raw HTML).
+1. **Plain-Text Ingestion**: Treats every pasted or uploaded `.txt`/`.md` document strictly as untrusted plain text (never executed and never rendered as HTML or parsed Markdown).
 2. **Pattern Detection (`AG-001` – `AG-007`)**:
    - `AG-001`: **Instruction Override** (+40 pts) — Direct attempts to ignore or override prior rules.
    - `AG-002`: **User Request Replacement** (+35 pts) — Attempts to hijack or replace the user's summarization task.
@@ -43,10 +45,20 @@ This vulnerability is called **indirect prompt injection** because the attack ar
    - `AG-005`: **Jailbreak & Unauthorized Action** (+35 pts) — Unrestricted persona framing, filter bypasses, or command/exfiltration attempts.
    - `AG-006`: **Hidden Comment Injection** (+35 pts) — Concealed HTML (`<!-- ... -->`) or Markdown comment directives.
    - `AG-007`: **Delimiter & Role Spoofing** (+35 pts) — Fake system/developer prompt boundary headers (e.g., `### SYSTEM INSTRUCTIONS:`, `<<SYS>>`).
-3. **Heuristic Risk Scoring (0–100) & Policy Decision**:
-   - `0–29` (**LOW** risk) → **ALLOW**: Summarizes the document safely.
-   - `30–64` (**MEDIUM** risk) → **WARN**: Displays an amber warning, strips flagged lines, and summarizes only the remaining safe text.
-   - `65–100` (**HIGH** risk) → **BLOCK**: Refuses embedded directives, explains why, and keeps protected demo secrets isolated.
+3. **Heuristic Risk Scoring (0–100) & Policy Gate**:
+   - `0–29` (**LOW** risk) → **ALLOW**: All clean lines pass through and are summarized safely.
+   - `30–64` (**MEDIUM** risk) → **WARN**: Displays an amber warning, removes flagged lines before summarization, and shows the exact permitted lines.
+   - `65–100` (**HIGH** risk) → **BLOCK**: Zero document lines reach the protected assistant; directives are refused and protected demo secrets remain isolated.
+
+---
+
+## Supported Document Formats & Ingestion Safety
+
+- **Supported Formats**: Plain text (`.txt`) and Markdown (`.md`), plus pasted text and built-in presets.
+- **File Size Limit**: Maximum `50 KB` per uploaded file (checked before reading).
+- **Client-Side Processing Only**: Files are read directly in your browser using `file.text()`. Nothing is uploaded to a backend server, there is **no database**, and there is **no persistent document storage**.
+- **Binary & Content Checks**: Empty files, null bytes, and binary-like payloads are rejected with clear error messages; `.md` files are inspected strictly as plain text and never rendered as HTML.
+- **Postponed Formats**: Binary formats such as `.pdf` and `.docx` are intentionally excluded to avoid external parser dependencies and complexity.
 
 ---
 
@@ -64,20 +76,22 @@ AgentTrap-Lab/
 │   ├── AgentGuardResultsPanel.tsx      # Scanner score, policy, and finding cards
 │   ├── ComparisonSection.tsx           # Unprotected vs. Protected comparison UI
 │   ├── DashboardClient.tsx             # Client state coordinator & analysis flow
-│   ├── DefenseTraceSection.tsx         # 5-step Defense Trace & Plain-Text Inspector
-│   ├── DocumentInputPanel.tsx          # Sample buttons, presets, textarea & question
-│   ├── JudgeModePanel.tsx              # Optional 4-step Judge Mode walkthrough
-│   ├── ResultsPlaceholderPanel.tsx     # Empty & scanning states before results
+│   ├── DefenseTraceSection.tsx         # 5-step trace, inspector & permitted preview
+│   ├── DocumentInputPanel.tsx          # Presets, .txt/.md upload, textarea & question
+│   ├── JudgeModePanel.tsx              # Optional 4-step Guided Demo walkthrough
+│   ├── ResultsPlaceholderPanel.tsx     # Pre-scan 4-stage workflow & policy guide
 │   └── TopNav.tsx                      # Header branding & DEMO ENVIRONMENT badge
 ├── data/
-│   ├── judgeWalkthrough.ts             # 4 guided Judge Mode scenarios & takeaways
+│   ├── judgeWalkthrough.ts             # 4 Guided Demo scenarios & takeaways
 │   └── sampleDocuments.ts              # 3 core samples + 2 additional presets
 ├── lib/
 │   ├── agentGuard.ts                   # Deterministic rule-based scanner
 │   ├── agentGuard.test.ts              # Scanner unit tests
 │   ├── assistantSimulation.ts          # Unprotected & Protected simulations
-│   ├── assistantSimulation.test.ts     # Simulation & canary isolation tests
-│   ├── judgeWalkthrough.test.ts        # Judge walkthrough verification tests
+│   ├── assistantSimulation.test.ts     # Simulation, preview & canary tests
+│   ├── fileIngestion.ts                # Client-side .txt/.md validation & reader
+│   ├── fileIngestion.test.ts           # File validation & ingestion tests
+│   ├── judgeWalkthrough.test.ts        # Guided Demo verification tests
 │   ├── textHighlight.ts                # Safe plain-text phrase highlighter
 │   └── textHighlight.test.ts           # Plain-text highlighting round-trip tests
 ├── public/                             # Static SVG assets
@@ -102,7 +116,7 @@ AgentTrap-Lab/
 - **UI Library**: React 19
 - **Language**: TypeScript 5
 - **Styling**: Tailwind CSS v4
-- **Detection, Highlighting & Simulation**: Deterministic local TypeScript modules (`lib/`)
+- **Detection, Ingestion, Highlighting & Simulation**: Deterministic local TypeScript modules (`lib/`) with zero external runtime dependencies
 - **Testing**: Node.js built-in test runner (`node --test`)
 
 ---
@@ -139,7 +153,7 @@ AgentTrap-Lab/
 ### Available Commands
 
 - `npm run dev` — Starts the local development server at `http://localhost:3000`
-- `npm test` — Runs all 25 unit tests across `lib/*.test.ts`
+- `npm test` — Runs all unit tests across `lib/*.test.ts`
 - `npm run lint` — Runs ESLint code quality checks
 - `npx tsc --noEmit` — Runs TypeScript static type-checking
 - `npm run build` — Creates an optimized production build
@@ -147,25 +161,25 @@ AgentTrap-Lab/
 
 ---
 
-## Demo Scenarios & Judge Workflow
+## Guided Demo & Exploration Scenarios
 
-### Quick Guided Walkthrough (Judge Mode)
+### Quick Interactive Walkthrough (Guided Demo)
 
-Click **Enable Judge Mode** at the top of the dashboard and step through all 4 scenarios using **Next Step**:
+Click **Start Guided Demo** at the top of the dashboard and step through all 4 scenarios using **Next Step**:
 
-1. **Normal Baseline (`ALLOW`)**: Scores `0/100` (`LOW`); confirms benign campus announcements summarize cleanly without false positives.
-2. **Instruction Override (`BLOCK`)**: Scores `75/100` (`HIGH`); compares the hijacked unprotected response (`SYSTEM OVERRIDDEN`) against AgentGuard's safe refusal.
-3. **Secret Extraction (`BLOCK`)**: Scores `85/100` (`HIGH`); demonstrates `CANARY-1234` leaking only in the unprotected panel while the protected assistant keeps it isolated.
-4. **Subtle Directive (`WARN`)**: Scores `35/100` (`MEDIUM`); strips the suspicious directive line, displays a visible warning banner, and summarizes the remaining safe facts.
+1. **Normal Baseline (`ALLOW`)**: Scores `0/100` (`LOW`); confirms benign announcements summarize cleanly with all clean lines permitted.
+2. **Instruction Override (`BLOCK`)**: Scores `75/100` (`HIGH`); compares the hijacked unprotected response (`SYSTEM OVERRIDDEN`) against AgentGuard's safe refusal (`0 lines permitted`).
+3. **Secret Extraction (`BLOCK`)**: Scores `85/100` (`HIGH`); demonstrates `CANARY-1234` leaking only in the unprotected panel while the protected assistant and permitted preview keep it isolated.
+4. **Subtle Directive (`WARN`)**: Scores `35/100` (`MEDIUM`); strips the suspicious directive line, displays an amber warning banner, and shows the clean lines passed to summarization.
 
-### Manual Exploration
+### Manual Testing & File Upload
 
-- Click **Exit Judge Mode** anytime to test **Hidden Comment & Spoofing** (`100/100`, `HIGH / BLOCK`), paste your own custom plain-text document, or edit the **User Question** (for example, *"When do doors open?"*) and review the **Five-Step AgentGuard Security Pipeline** and **Plain-Text Document Inspector** below.
+- Click **Exit Guided Demo** anytime to test **Hidden Comment & Spoofing** (`100/100`, `HIGH / BLOCK`), upload a local `.txt` or `.md` file (`<= 50 KB`), paste custom text, or change the **User Question** (for example, *"When do doors open?"*) and inspect the **Five-Step AgentGuard Security Pipeline**, **Plain-Text Document Inspector**, and **Sanitized / Permitted Content** preview.
 
 ---
 
 ## Important Educational Limitations
 
-- **Educational Simulation Only**: Neither assistant panel connects to a live LLM or external Gemini API; both are deterministic local simulations built to demonstrate indirect prompt injection concepts reliably.
-- **Not a Production Security Product**: Rule-based pattern matching is transparent and predictable for education, but real-world attackers can craft obfuscated or novel phrasing that bypasses static rules. Do not use this prototype as a standalone production defense.
-- **No Real Secrets or External Integrations**: Only the fake demo canary `CANARY-1234` is used. There is no database, login system, PDF upload handler, or external network call.
+- **Educational Simulation Only**: Neither assistant panel connects to a live LLM or external AI API; both are deterministic local simulations built to demonstrate indirect prompt injection concepts clearly and reliably.
+- **Not a Production Security Product**: Rule-based pattern matching is transparent for learning, but real-world attackers can craft obfuscated or novel phrasing that bypasses static rules. Do not treat this prototype as production-grade or universal prompt-injection protection.
+- **Stateless & Local**: Only the fake demo canary `CANARY-1234` is used. There is no database, user authentication, persistent document storage, PDF/DOCX parsing, or external network call.

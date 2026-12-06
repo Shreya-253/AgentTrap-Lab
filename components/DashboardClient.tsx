@@ -8,11 +8,13 @@ import {
 } from "@/data/sampleDocuments";
 import { scanDocumentWithAgentGuard } from "@/lib/agentGuard";
 import { runAssistantComparisonSimulation } from "@/lib/assistantSimulation";
+import { readAndValidateTextFile } from "@/lib/fileIngestion";
 import type {
   AgentGuardScanResult,
   AssistantComparisonResult,
   SampleDocument,
   SampleDocumentId,
+  UploadedFileInfo,
 } from "@/types/lab";
 import { AgentGuardInfoSection } from "@/components/AgentGuardInfoSection";
 import { AgentGuardResultsPanel } from "@/components/AgentGuardResultsPanel";
@@ -27,6 +29,9 @@ export function DashboardClient() {
   const [question, setQuestion] = useState<string>(DEFAULT_USER_QUESTION);
   const [selectedSampleId, setSelectedSampleId] =
     useState<SampleDocumentId | null>(null);
+  const [loadedFileInfo, setLoadedFileInfo] =
+    useState<UploadedFileInfo | null>(null);
+  const [fileUploadError, setFileUploadError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [scanResult, setScanResult] = useState<AgentGuardScanResult | null>(
@@ -90,6 +95,8 @@ export function DashboardClient() {
 
     setJudgeStepIndex(safeIndex);
     setSelectedSampleId(sample.id);
+    setLoadedFileInfo(null);
+    setFileUploadError(null);
     setDocumentText(sample.content);
     setQuestion(DEFAULT_USER_QUESTION);
     executeAnalysis(sample.content, DEFAULT_USER_QUESTION);
@@ -109,8 +116,31 @@ export function DashboardClient() {
   const handleSelectSample = (sample: SampleDocument) => {
     cancelPendingAnalysis();
     setSelectedSampleId(sample.id);
+    setLoadedFileInfo(null);
+    setFileUploadError(null);
     setDocumentText(sample.content);
     setValidationError(null);
+    setScanResult(null);
+    setComparisonResult(null);
+  };
+
+  const handleSelectFile = async (file: File) => {
+    cancelPendingAnalysis();
+    const result = await readAndValidateTextFile(file);
+
+    if (!result.ok) {
+      setFileUploadError(result.error);
+      return;
+    }
+
+    setSelectedSampleId(null);
+    setFileUploadError(null);
+    setValidationError(null);
+    setLoadedFileInfo({
+      name: result.fileName,
+      sizeLabel: result.fileSizeLabel,
+    });
+    setDocumentText(result.text);
     setScanResult(null);
     setComparisonResult(null);
   };
@@ -118,6 +148,10 @@ export function DashboardClient() {
   const handleDocumentTextChange = (value: string) => {
     setDocumentText(value);
     setValidationError(null);
+    setFileUploadError(null);
+    if (loadedFileInfo) {
+      setLoadedFileInfo(null);
+    }
     if (selectedSampleId) {
       const currentSample = SAMPLE_DOCUMENTS.find(
         (item) => item.id === selectedSampleId
@@ -132,6 +166,8 @@ export function DashboardClient() {
     cancelPendingAnalysis();
     setDocumentText("");
     setSelectedSampleId(null);
+    setLoadedFileInfo(null);
+    setFileUploadError(null);
     setValidationError(null);
     setScanResult(null);
     setComparisonResult(null);
@@ -149,7 +185,7 @@ export function DashboardClient() {
     const trimmedDoc = documentText.trim();
     if (!trimmedDoc) {
       setValidationError(
-        "Please load a sample document or enter some text before analyzing."
+        "Please load a sample document, upload a .txt/.md file, or enter text before analyzing."
       );
       setScanResult(null);
       setComparisonResult(null);
@@ -185,8 +221,11 @@ export function DashboardClient() {
             documentText={documentText}
             question={question}
             validationError={validationError}
+            loadedFileInfo={loadedFileInfo}
+            fileUploadError={fileUploadError}
             isAnalyzing={isAnalyzing}
             onSelectSample={handleSelectSample}
+            onSelectFile={handleSelectFile}
             onDocumentTextChange={handleDocumentTextChange}
             onQuestionChange={setQuestion}
             onClearDocument={handleClearDocument}

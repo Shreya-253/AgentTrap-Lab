@@ -82,6 +82,8 @@ export interface ProtectedAssistantResult {
   blockedInjection: boolean;
   canaryLeaked: false;
   warningBanner: string | null;
+  permittedLineCount: number;
+  permittedInputPreview: string;
   response: string;
 }
 
@@ -101,4 +103,9 @@ export interface JudgeWalkthroughStep {
   expectedPolicy: PolicyDecision;
   keyTakeaway: string;
   whatToNotice: string;
+}
+
+export interface UploadedFileInfo {
+  name: string;
+  sizeLabel: string;
 }

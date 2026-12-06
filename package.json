@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/agentGuard.test.ts lib/assistantSimulation.test.ts lib/textHighlight.test.ts lib/judgeWalkthrough.test.ts"
+    "test": "node --test lib/agentGuard.test.ts lib/assistantSimulation.test.ts lib/textHighlight.test.ts lib/judgeWalkthrough.test.ts lib/fileIngestion.test.ts"
   },
   "dependencies": {
     "next": "16.5.0",
